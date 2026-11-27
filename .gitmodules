@@ -1,0 +1,50 @@
+# 第三方依赖（vendor）作为 git submodule 锁定。
+# 主仓库只记录 commit 指针；clone 后执行：
+#   git submodule update --init --recursive
+# 兜底脚本见 scripts/fetch-vendors.ps1 / fetch-vendors.sh，
+# 锁定版本与来源清单见 VENDORS.md。
+
+[submodule "math/bandicoot-code"]
+	path = math/bandicoot-code
+	url = https://gitlab.com/bandicoot-lib/bandicoot-code.git
+	branch = unstable
+
+[submodule "math/carma"]
+	path = math/carma
+	url = https://github.com/RUrlus/carma.git
+	branch = stable
+
+[submodule "math/ensmallen"]
+	path = math/ensmallen
+	url = https://github.com/mlpack/ensmallen.git
+	branch = master
+
+[submodule "math/mlpack"]
+	path = math/mlpack
+	url = https://github.com/mlpack/mlpack.git
+	branch = master
+
+[submodule "math/OpenBLAS"]
+	path = math/OpenBLAS
+	url = https://github.com/OpenMathLib/OpenBLAS.git
+	branch = develop
+
+[submodule "security/liboqs"]
+	path = security/liboqs
+	url = https://github.com/open-quantum-safe/liboqs.git
+	branch = main
+
+[submodule "security/mbedtls"]
+	path = security/mbedtls
+	url = https://github.com/Mbed-TLS/mbedtls.git
+	branch = development
+
+[submodule "security/openssl"]
+	path = security/openssl
+	url = https://github.com/openssl/openssl.git
+	branch = master
+
+[submodule "security/wolfssl"]
+	path = security/wolfssl
+	url = https://gitee.com/wellstudy0806/wolfssl.git
+	branch = master
