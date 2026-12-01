@@ -61,7 +61,7 @@ msbuild src\CipherExt.sln /m /p:Configuration=Release /p:Platform=x64
 
 修复了 `src/Common/Tests.c` 中 SM4 测试结构错误：SM4 密钥为 16 字节，不能复用 AES 测试的 32 字节密钥字段并错位明文／密文。测试程序同时报告 `failure_source_line` 以便定位。
 
-### Linux（构建入口已提供，尚未在本机完成实测）
+### Linux（Ubuntu 24.04 CI 已验证）
 
 依赖 GNU Make、C/C++ 编译器、YASM、pkg-config、wxBase 3.2、FUSE、PCSC-lite、Python Tkinter 与 cryptography：
 
@@ -69,7 +69,7 @@ msbuild src\CipherExt.sln /m /p:Configuration=Release /p:Platform=x64
 src/Build/build_tkinter_linux.sh
 ```
 
-该脚本构建 headless 核心、运行上游算法测试及 Tkinter 后端测试，并把界面和核心装入 `src/stage/usr/`。GitHub Actions 的 Linux 工作流执行相同构建与测试；其在线结果应以仓库 Actions 页面为准，不能在未运行时视为通过。
+该脚本构建 headless 核心、运行上游算法测试及 Tkinter 后端测试，并把界面和核心装入 `src/stage/usr/`。GitHub Actions 已在 Ubuntu 24.04 上完成这些构建与测试，并通过 Python 编译检查；证据见 [Actions 运行 #6](https://github.com/LoveFoxxo/veracrypt-cipher-ext/actions/runs/46683107691)。后续在线结果仍应以仓库 Actions 页面为准。
 
 ## 测试与真实证据
 
@@ -106,6 +106,6 @@ src/Build/build_tkinter_linux.sh
 ## 限制与许可
 
 - Windows 当前只承诺文件工具和原生算法自检，不承诺卷挂载；不要对真实磁盘执行未经验证的格式化或挂载。
-- Linux 构建、Unix 卷挂载、跨版本容器互操作、侧信道与形式化安全仍需独立验证。
+- Unix 卷挂载、跨版本容器互操作、侧信道与形式化安全仍需独立验证；Linux CI 通过不等于挂载功能已实测。
 - 文件工具尚未提供与 OpenSSL 的对等基准、审计或认证结论。
 - 本工程保留 VeraCrypt／TrueCrypt 及第三方归属；使用源码前必须阅读 [License.txt](src/License.txt)。衍生产品不得违反上游许可证中的命名限制。
