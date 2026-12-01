@@ -10303,6 +10303,74 @@ BOOL CALLBACK MainDialogProc (HWND hwndDlg, UINT uMsg, WPARAM wParam, LPARAM lPa
 	return 0;
 }
 
+/* Implements the /list command line switch: prints all mounted volumes to
+   stdout as UTF-8, one line per volume, TAB separated:
+   <letter>:\t<volume path>\t<letter>:\t<size in bytes>\t<encryption algorithm id>
+   Consumed by scripts and by the Python Tkinter UI. Returns the process
+   exit code (0 = success, 2 = driver query failed). Must be used alone. */
+static int CommandLineListVolumes (void)
+{
+	MOUNT_LIST_STRUCT list = {0};
+	HANDLE hOut;
+	BOOL bAttachedConsole = FALSE;
+	int i, nStatus = 0;
+
+	hOut = GetStdHandle (STD_OUTPUT_HANDLE);
+	if (hOut == NULL)
+	{
+		/* GUI subsystem application started from a console without
+		   redirection: attach to the parent console to show the output. */
+		if (AttachConsole (ATTACH_PARENT_PROCESS))
+		{
+			bAttachedConsole = TRUE;
+			hOut = GetStdHandle (STD_OUTPUT_HANDLE);
+		}
+	}
+
+	if (GetMountList (&list))
+	{
+		for (i = 0; i < 26 && hOut != NULL; i++)
+		{
+			if (list.ulMountedDrives & (1 << i))
+			{
+				char szPathUtf8[4 * TC_MAX_PATH] = {0};
+				char szLine[4 * TC_MAX_PATH + 128];
+				DWORD dwWritten;
+				int nLen;
+
+				if (WideCharToMultiByte (CP_UTF8, 0, list.wszVolume[i], -1,
+					szPathUtf8, sizeof (szPathUtf8), NULL, NULL) == 0)
+					szPathUtf8[0] = 0;
+
+				nLen = _snprintf (szLine, sizeof (szLine) - 1,
+					"%c:\t%s\t%c:\t%llu\t%d\r\n",
+					'A' + i, szPathUtf8, 'A' + i,
+					(unsigned __int64) list.diskLength[i], list.ea[i]);
+				szLine[sizeof (szLine) - 1] = 0;
+				if (nLen < 0)
+					nLen = (int) strlen (szLine);	/* truncated output */
+
+				if (!WriteFile (hOut, szLine, (DWORD) nLen, &dwWritten, NULL))
+					break;	/* output pipe closed by the reader: stop quietly */
+			}
+		}
+	}
+	else
+	{
+		static const char szError[] = "ERROR: unable to query mounted volumes\r\n";
+		DWORD dwWritten;
+		if (hOut != NULL)
+			WriteFile (hOut, szError, sizeof (szError) - 1, &dwWritten, NULL);
+		nStatus = 2;
+	}
+
+	if (bAttachedConsole)
+		FreeConsole ();
+
+	return nStatus;
+}
+
+
 void ExtractCommandLine (HWND hwndDlg, wchar_t *lpszCommandLine)
 {
 	wchar_t **lpszCommandLineArgs = NULL;	/* Array of command line arguments */
@@ -10361,6 +10429,7 @@ void ExtractCommandLine (HWND hwndDlg, wchar_t *lpszCommandLine)
 				OptionSignalExit,
 				CommandCancelMount,
 				CommandUnmount,
+				CommandList,
 			};
 
 			argument args[]=
@@ -10396,6 +10465,7 @@ void ExtractCommandLine (HWND hwndDlg, wchar_t *lpszCommandLine)
 				// Add /cancelmount to the command table so it appears in /help.
 				{ CommandCancelMount,			TC_COMMAND_CANCEL_MOUNT,	NULL, FALSE },
 				{ CommandUnmount,				L"/unmount",		L"/u", FALSE },
+				{ CommandList,					L"/list",			NULL, FALSE },
 			};
 
 			argumentspec as;
@@ -10583,6 +10653,12 @@ void ExtractCommandLine (HWND hwndDlg, wchar_t *lpszCommandLine)
 							AbortProcess ("COMMAND_LINE_ERROR");
 					}
 				}
+				break;
+
+			case CommandList:
+				/* Print mounted volumes to stdout and terminate, like /help.
+				   The driver is already attached at this point (WinMain). */
+				exit (CommandLineListVolumes ());
 				break;
 
 			case CommandDismount:
