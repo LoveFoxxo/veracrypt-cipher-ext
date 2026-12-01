@@ -308,11 +308,11 @@ namespace VeraCrypt
 			cipher.EncryptBlock (expected.Ptr() + offset);
 
 		cipher.EncryptBlocks (testData, testData.Size() / cipher.GetBlockSize());
-		if (memcmp (testData.Ptr(), expected.Ptr(), testData.Size()) != 0 || storage[1025] != 0xa5)
+		if (memcmp (testData.Get(), expected.Ptr(), testData.Size()) != 0 || storage[1025] != 0xa5)
 			throw TestFailed (SRC_POS);
 
 		cipher.DecryptBlocks (testData, testData.Size() / cipher.GetBlockSize());
-		if (memcmp (testData.Ptr(), original.Ptr(), testData.Size()) != 0 || storage[1025] != 0xa5)
+		if (memcmp (testData.Get(), original.Ptr(), testData.Size()) != 0 || storage[1025] != 0xa5)
 			throw TestFailed (SRC_POS);
 	}
 #endif
