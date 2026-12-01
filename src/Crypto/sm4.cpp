@@ -28,12 +28,12 @@ static const uint8 S[256] =
 	0x18, 0xf0, 0x7d, 0xec, 0x3a, 0xdc, 0x4d, 0x20, 0x79, 0xee, 0x5f, 0x3e, 0xd7, 0xcb, 0x39, 0x48
 };
 
-static VC_INLINE uint32 Load32BE (const uint8 *p)
+static inline uint32 Load32BE (const uint8 *p)
 {
 	return ((uint32) p[0] << 24) | ((uint32) p[1] << 16) | ((uint32) p[2] << 8) | p[3];
 }
 
-static VC_INLINE void Store32BE (uint8 *p, uint32 x)
+static inline void Store32BE (uint8 *p, uint32 x)
 {
 	p[0] = (uint8) (x >> 24);
 	p[1] = (uint8) (x >> 16);
@@ -41,7 +41,7 @@ static VC_INLINE void Store32BE (uint8 *p, uint32 x)
 	p[3] = (uint8) x;
 }
 
-static VC_INLINE uint32 Substitute (uint32 x)
+static inline uint32 Substitute (uint32 x)
 {
 	return (uint32) S[(uint8) x]
 		| ((uint32) S[(uint8) (x >> 8)] << 8)
@@ -49,19 +49,19 @@ static VC_INLINE uint32 Substitute (uint32 x)
 		| ((uint32) S[(uint8) (x >> 24)] << 24);
 }
 
-static VC_INLINE uint32 T (uint32 x)
+static inline uint32 T (uint32 x)
 {
 	x = Substitute (x);
 	return x ^ rotl32 (x, 2) ^ rotl32 (x, 10) ^ rotl32 (x, 18) ^ rotl32 (x, 24);
 }
 
-static VC_INLINE uint32 TK (uint32 x)
+static inline uint32 TK (uint32 x)
 {
 	x = Substitute (x);
 	return x ^ rotl32 (x, 13) ^ rotl32 (x, 23);
 }
 
-static VC_INLINE uint32 F (uint32 x0, uint32 x1, uint32 x2, uint32 x3, uint32 rk)
+static inline uint32 F (uint32 x0, uint32 x1, uint32 x2, uint32 x3, uint32 rk)
 {
 	return x0 ^ T (x1 ^ x2 ^ x3 ^ rk);
 }
