@@ -48,7 +48,7 @@ namespace VeraCrypt
 		{
 			wxString text = node.InnerText;
 			text.Replace (L"\\n", L"\n");
-			Map[StringConverter::ToSingle (wstring (node.Attributes[L"key"]))] = text;
+			Map[StringConverter::ToSingle (wstring (node.Attributes.at(L"key")))] = text;
 		}
 
 		string translatedXml = Resources::GetLanguageXml(PreferredLang);
@@ -73,7 +73,7 @@ namespace VeraCrypt
 		{
 			wxString text = node.InnerText;
 			text.Replace (L"\\n", L"\n");
-			Map[StringConverter::ToSingle (wstring (node.Attributes[L"key"]))] = text;
+			Map[StringConverter::ToSingle (wstring (node.Attributes.at(L"key")))] = text;
 		}
 
 		XmlNode node = languageNodes.front();
