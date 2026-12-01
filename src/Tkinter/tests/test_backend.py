@@ -50,13 +50,15 @@ class BackendTests(unittest.TestCase):
         self.assertIs(popen.call_args.kwargs["stdin"], subprocess.PIPE)
         self.assertFalse(popen.call_args.kwargs["shell"])
 
+    @patch("cipherext.backend.platform.system", return_value="Windows")
     @patch("cipherext.backend.Path.is_file", return_value=True)
     @patch("cipherext.backend.subprocess.Popen")
-    def test_self_test_requires_machine_success(self, popen, _):
+    def test_self_test_requires_machine_success(self, popen, _, __):
         process = FakeProcess(["core"])
         process.stdout_data = b'{"passed":true,"tests":["ARIA"]}'
         popen.return_value = process
         self.assertTrue(NativeBackend().algorithms_self_test()["passed"])
+        self.assertEqual(popen.call_args.args[0][1:], ["--self-test"])
 
     @patch("cipherext.backend.platform.system", return_value="Linux")
     @patch("cipherext.backend.Path.is_file", return_value=True)
@@ -70,9 +72,10 @@ class BackendTests(unittest.TestCase):
         self.assertEqual(result["output"], "All tests passed")
         self.assertEqual(popen.call_args.args[0][1:], ["--text", "--non-interactive", "--test"])
 
+    @patch("cipherext.backend.platform.system", return_value="Windows")
     @patch("cipherext.backend.Path.is_file", return_value=True)
     @patch("cipherext.backend.subprocess.Popen")
-    def test_self_test_rejects_false_and_malformed_json(self, popen, _):
+    def test_self_test_rejects_false_and_malformed_json(self, popen, _, __):
         process = FakeProcess(["core"])
         popen.return_value = process
         for output in (b'{"passed":false}', b"not-json", b'{"passed":1}'):
