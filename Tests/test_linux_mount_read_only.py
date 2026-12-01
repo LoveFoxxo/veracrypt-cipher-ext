@@ -57,7 +57,7 @@ def main():
             "-Wl,--start-group", *map(str, archives), "-Wl,--end-group",
             "-pthread", "-ldl", "-o", str(binary),
         ]
-        # WXSTATIC builds use the old libstdc++ ABI (see test_volume_read.py).
+        # Match older prebuilt archives when the new libstdc++ ABI is absent.
         if "cxx11" not in symbols:
             command.append("-D_GLIBCXX_USE_CXX11_ABI=0")
         command += shlex.split(subprocess.check_output(

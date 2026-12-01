@@ -49,14 +49,6 @@ namespace VeraCrypt
 		virtual void ExportTokenKeyfile () const;
 		virtual shared_ptr <GetStringFunctor> GetAdminPasswordRequestHandler ();
 		virtual void ImportTokenKeyfiles () const;
-#ifndef TC_NO_GUI
-		virtual bool Initialize (int &argc, wxChar **argv) { return wxAppBase::Initialize(argc, argv); }
-#ifdef TC_MACOSX
-		// Avoid wxApp::CallOnInit(), which can enter the Cocoa event loop before text-mode OnInit() runs.
-		virtual bool CallOnInit () { return OnInit(); }
-		virtual bool OSXIsGUIApplication () { return false; }
-#endif
-#endif
 		virtual void InitSecurityTokenLibrary () const;
 		virtual void ListTokenKeyfiles () const;
         virtual void ListSecurityTokenKeyfiles () const;
@@ -64,9 +56,6 @@ namespace VeraCrypt
 		virtual VolumeInfoList MountAllDeviceHostedVolumes (MountOptions &options) const;
 		virtual shared_ptr <VolumeInfo> MountVolume (MountOptions &options, bool tryCachedPasswords = true) const;
 		virtual bool OnInit ();
-#ifndef TC_NO_GUI
-		virtual bool OnInitGui () { return true; }
-#endif
 		virtual int OnRun();
 		virtual void RestoreVolumeHeaders (shared_ptr <VolumePath> volumePath) const;
 		static void SetTerminalEcho (bool enable);

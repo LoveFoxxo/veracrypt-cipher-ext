@@ -17,16 +17,6 @@
 #include <wx/txtstrm.h>
 #include <wx/wfstream.h>
 
-#ifndef TC_NO_GUI
-#include <wx/dnd.h>
-#include <wx/hyperlink.h>
-#include <wx/listctrl.h>
-#include <wx/imaglist.h>
-#include <wx/power.h>
-#include <wx/taskbar.h>
-#include <wx/valgen.h>
-#endif
-
 #include <iostream>
 #include <sstream>
 #include <memory.h>

@@ -14,30 +14,23 @@
 # DEBUG:		Disable optimizations and enable debugging checks
 # DEBUGGER:		Enable debugging information for use by debuggers
 # NOASM:		Exclude modules requiring assembler
-# NOGUI:		Disable graphical user interface (build console-only application)
+# NOGUI:		Accepted for compatibility; the native core is always headless
 # NOSTRIP:		Do not strip release binary
 # NOTEST:		Do not test release binary
 # RESOURCEDIR:	Run-time resource directory
 # VERBOSE:		Enable verbose messages
 # WITHFUSE3:		Build with FUSE3 support instead of FUSE2
-# WX_CONFIGURE_EXTRA_FLAGS:	Extra flags passed to wxWidgets configure
-# WXSTATIC:		Use static wxWidgets library
 # SSSE3:		Enable SSSE3 support in compiler
 # SSE41:		Enable SSE4.1 support in compiler
 # NOSSE2:		Disable SEE2 support in compiler
 # WOLFCRYPT=1:	Build with wolfCrypt as crypto provider (see Crypto/wolfCrypt.md)
 # WITHFUSET:	Build with FUSE-T support on macOS instead of MacFUSE
 
-#------ Targets ------
-# all
-# clean
-# bundle:           Assemble the macOS app bundle without signing or packaging
-# wxbuild:		Configure and build wxWidgets - source code must be located at $(WX_ROOT)
-
+#------ Targets: all, clean, install-tkinter ------
 
 #------ Build configuration ------
 
-export APPNAME := veracrypt
+export APPNAME := cipherext-core
 export BASE_DIR := $(CURDIR)
 export BUILD_INC := $(BASE_DIR)/Build/Include
 
@@ -55,15 +48,13 @@ export LFLAGS :=
 
 export PKG_CONFIG ?= pkg-config
 export PKG_CONFIG_PATH ?= /usr/local/lib/pkgconfig
-
 export VC_OSX_FUSET ?= 0
 
+# Only wxBase data/text types are linked; wx GUI libraries are never used.
 export WX_CONFIG ?= wx-config
 export WX_CONFIG_ARGS := --unicode
-WX_CONFIGURE_FLAGS :=
 export WXCONFIG_CFLAGS :=
 export WXCONFIG_CXXFLAGS :=
-WX_ROOT ?= $(BASE_DIR)/wxWidgets
 
 export TC_BUILD_CONFIG := Release
 
@@ -79,11 +70,9 @@ ifeq "$(origin DEBUG)" "command line"
 	endif
 endif
 
-ifeq "$(origin NOGUI)" "command line"
-	export TC_NO_GUI := 1
-	C_CXX_FLAGS += -DTC_NO_GUI -DwxUSE_GUI=0
-	WX_CONFIGURE_FLAGS += --disable-gui
-endif
+# The sole graphical frontend is Tkinter; the native process is always headless.
+export TC_NO_GUI := 1
+C_CXX_FLAGS += -DTC_NO_GUI -DwxUSE_GUI=0
 
 ifdef PKCS11_INC
 	C_CXX_FLAGS += -I$(PKCS11_INC)
@@ -99,42 +88,15 @@ ifneq "$(origin VERBOSE)" "command line"
 	MAKEFLAGS += -s
 endif
 
-ifeq "$(origin WXSTATIC)" "command line"
-	export VC_WX_STATIC := 1
-	WX_CONFIG = $(WX_BUILD_DIR)/wx-config
-	WX_CONFIG_ARGS += --static
-	ifneq "$(WXSTATIC)" "FULL"
-		export VC_WX_MINIMAL := 1
-	endif
-endif
-
-#------ Release configuration ------
-
 ifeq "$(TC_BUILD_CONFIG)" "Release"
-
 	C_CXX_FLAGS += -O2 -fno-strict-aliasing  # Do not enable strict aliasing
-	export WX_BUILD_DIR ?= $(BASE_DIR)/wxrelease
-	WX_CONFIGURE_FLAGS += --disable-debug_flag --disable-debug_gdb --disable-debug_info
-
 else
-
-#------ Debug configuration ------
-
 	C_CXX_FLAGS += -DDEBUG
 	CXXFLAGS += -fno-default-inline -Wno-unused-function -Wno-unused-variable
-	export WX_BUILD_DIR ?= $(BASE_DIR)/wxdebug
-	WX_CONFIGURE_FLAGS += --enable-debug_flag --disable-debug_gdb --disable-debug_info
-
 endif
 
-
-#------ Debugger configuration ------
-
 ifeq "$(origin DEBUGGER)" "command line"
-
 	C_CXX_FLAGS += -ggdb
-	WX_CONFIGURE_FLAGS += --enable-debug_gdb --enable-debug_info
-
 endif
 
 
@@ -284,15 +246,7 @@ ifeq "$(shell uname -s)" "Linux"
 		WXCONFIG_CXXFLAGS += -fdata-sections -ffunction-sections -fpie
 	endif
 
-	ifneq "$(origin WXSTATIC)" "command line"
-		LFLAGS += -ldl
-	else
-		GCC5USED := $(shell expr `$(CC) -dumpversion | cut -f1 -d.` \>= 5)
-		ifeq "$(GCC5USED)" "1"
-			CXXFLAGS += -D_GLIBCXX_USE_CXX11_ABI=0
-			WXCONFIG_CXXFLAGS += -D_GLIBCXX_USE_CXX11_ABI=0
-		endif
-	endif
+	LFLAGS += -ldl
 	
 	ifeq "$(origin NOSSE2)" "command line"
 		CFLAGS += -mno-sse2 -DCRYPTOPP_DISABLE_SHANI
@@ -307,7 +261,7 @@ endif
 ifeq "$(shell uname -s)" "Darwin"
 
 	PLATFORM := MacOSX
-	APPNAME := VeraCrypt
+	APPNAME := cipherext-core
 
 	export VC_OSX_TARGET ?= 12
 	# use the output of the command "xcrun --show-sdk-version" to set the SDK version if not set
@@ -346,7 +300,6 @@ $(error Specified SDK version was not found, ensure your active developer direct
 		LFLAGS += -Wl,-ld_classic
 	endif
 
-	WX_CONFIGURE_FLAGS += --with-macosx-version-min=$(VC_OSX_TARGET) --with-macosx-sdk=$(VC_OSX_SDK_PATH)
 
 	ifneq "$(VC_OSX_FUSET)" "0"
 		C_CXX_FLAGS += -DVC_MACOSX_FUSET
@@ -395,16 +348,13 @@ $(error Specified SDK version was not found, ensure your active developer direct
 			ifeq "$(CPU_ARCH)" "arm64"
 				ARCH_FLAG := -arch arm64
 			endif
-			WX_CONFIGURE_FLAGS += --disable-universal_binary
 		else
 			# Legacy build settings
 			ifdef VC_LEGACY_BUILD
 				ARCH_FLAG += -arch i386
-				WX_CONFIGURE_FLAGS += --enable-universal_binary=i386,x86_64
 			else
 				# Non-development build defaults to universal binary for arm64 and x86_64
 				ARCH_FLAG += -arch arm64
-				WX_CONFIGURE_FLAGS += --enable-universal_binary=arm64,x86_64
 			endif
 		endif
 
@@ -412,13 +362,11 @@ $(error Specified SDK version was not found, ensure your active developer direct
 		C_CXX_FLAGS += $(ARCH_FLAG)
 		LFLAGS += $(ARCH_FLAG)
 
-		WX_CONFIGURE_FLAGS += --without-libpng --disable-gif --disable-pcx --disable-tga --disable-iff --disable-svg
 		WXCONFIG_CFLAGS += -gfull
 		WXCONFIG_CXXFLAGS += -gfull
 
 	else
 
-		WX_CONFIGURE_FLAGS += --disable-universal_binary
 
 	endif
 
@@ -532,31 +480,10 @@ ifeq "$(shell uname -s)" "SunOS"
 	PLATFORM := Solaris
 	PLATFORM_UNSUPPORTED := 1
 	C_CXX_FLAGS += -DTC_UNIX -DTC_SOLARIS
-	WX_CONFIGURE_FLAGS += --with-gtk
 
 	# PCSC
 	C_CXX_FLAGS += $(shell $(PKG_CONFIG) --cflags libpcsclite)
 
-endif
-
-ifneq (,$(filter Linux FreeBSD OpenBSD,$(PLATFORM)))
-	# Determine GTK version
-	GTK_VERSION := $(shell $(PKG_CONFIG) --modversion gtk+-3.0 2>/dev/null | grep -o '^3' || echo 2)
-	ifeq ($(GTK_VERSION),3)
-		WX_CONFIGURE_FLAGS += --with-gtk=3
-	else
-		WX_CONFIGURE_FLAGS += --with-gtk=2
-	endif
-
-	ifeq "$(origin INDICATOR)" "command line"
-		ifeq ($(GTK_VERSION),3)
-			INDICATOR_LIBRARY=ayatana-appindicator3-0.1
-		else
-			INDICATOR_LIBRARY=ayatana-appindicator-0.1
-		endif
-		export AYATANA_LIBS += $(shell $(PKG_CONFIG) --libs $(INDICATOR_LIBRARY))
-		C_CXX_FLAGS += $(shell $(PKG_CONFIG) --cflags $(INDICATOR_LIBRARY)) -DHAVE_INDICATORS
-	endif
 endif
 
 #------ FUSE selection ------
@@ -664,47 +591,11 @@ LFLAGS += $(REPRODUCIBLE_LFLAGS)
 endif
 
 
-WX_CONFIGURE_FLAGS += -disable-shared --disable-dependency-tracking --enable-exceptions --enable-dataobj --enable-mimetype
-
-ifdef VC_WX_MINIMAL
-WX_CONFIGURE_FLAGS += --disable-protocol --disable-protocols --disable-url --disable-ipc --disable-sockets --without-libcurl --disable-fs_inet --disable-ole --disable-docview --disable-clipboard \
-	--disable-help --disable-html --disable-mshtmlhelp --disable-htmlhelp --disable-mdi --disable-metafile --disable-addremovectrl --disable-webview \
-	--disable-xrc --disable-aui --disable-postscript --disable-printarch \
-	--disable-arcstream --disable-fs_archive --disable-fs_zip --disable-tarstream --disable-zipstream \
-	--disable-animatectrl --disable-bmpcombobox --disable-calendar --disable-caret --disable-checklst --disable-collpane --disable-colourpicker --disable-comboctrl \
-	--disable-datepick --disable-display --disable-dirpicker --disable-filepicker --disable-fontpicker --disable-grid --disable-dataviewctrl \
-	--disable-listbook --disable-odcombobox --disable-sash --disable-searchctrl --disable-slider --disable-splitter --disable-togglebtn \
-	--disable-toolbar --disable-tbarnative --disable-treebook --disable-toolbook --disable-tipwindow --disable-popupwin \
-	--disable-commondlg --disable-aboutdlg --disable-coldlg --disable-finddlg --disable-fontdlg --disable-numberdlg --disable-splash \
-	--disable-tipdlg --disable-progressdlg --disable-wizarddlg --disable-miniframe --disable-splines --disable-palette \
-	--disable-richtext --disable-dialupman --disable-debugreport --disable-filesystem --disable-rearrangectrl --disable-treelist --disable-richmsgdlg \
-	--disable-richtooltip --disable-propgrid --disable-stc --without-libnotify \
-	--without-gtkprint --without-gnomevfs --disable-fsvolume --disable-fswatcher \
-	--disable-sound --disable-mediactrl --disable-joystick --disable-apple_ieee \
-	--disable-gif --disable-pcx --disable-tga --disable-iff --disable-gif --disable-pnm --disable-svg \
-	--without-expat --without-libtiff --without-libjpeg --without-libpng -without-regex --without-zlib
-	
-ifneq (,$(filter Linux FreeBSD,$(PLATFORM)))
-WX_CONFIGURE_FLAGS += --disable-tooltips
-ifneq ($(GTK_VERSION),3)
-	WX_CONFIGURE_FLAGS += --disable-graphics_ctx
-endif
-else
-	WX_CONFIGURE_FLAGS += --disable-graphics_ctx
-endif
-else
-# Disable libtiff on macOS
-ifeq "$(PLATFORM)" "MacOSX"
-	WX_CONFIGURE_FLAGS += --without-libtiff
-endif
-endif
-
-
-#------ Project build ------
+#------ Project build: headless native core plus the sole Tkinter frontend ------
 
 PROJ_DIRS := Platform Volume Driver/Fuse Core Main
 
-.PHONY: all clean wxbuild
+.PHONY: all clean install-tkinter
 
 all clean:
 	@if pwd | grep -q ' '; then echo 'Error: source code is stored in a path containing spaces' >&2; exit 1; fi
@@ -715,59 +606,5 @@ all clean:
 		export LIBS="$(BASE_DIR)/$$DIR/$$PROJ.a $$LIBS"; \
 	done
 
-ifeq "$(PLATFORM)" "MacOSX"
-.PHONY: bundle
-bundle:
-	$(MAKE) -C Main -f Main.make NAME=Main bundle
-endif
-
-install:
-	$(MAKE) -C Main -f Main.make NAME=Main install
-
-package:
-	$(MAKE) -C Main -f Main.make NAME=Main package
-
-appimage:
-	$(MAKE) -C Main -f Main.make NAME=Main appimage
-
-#------ wxWidgets build ------
-
-ifeq "$(MAKECMDGOALS)" "wxbuild"
-CFLAGS :=
-CXXFLAGS :=
-LFLAGS :=
-endif
-
-# The wxWidgets build runs 4 jobs by default, but follows the job count and
-# jobserver of a parent "make -jN" (e.g. a distribution package build).
-# MFLAGS may group single-letter options into one word (GNU make 3.81 gives
-# "-sj" for "-s -j"), so look for "j" in every single-dash option word,
-# skipping the options that take an argument. Some arguments can still look
-# like job flags after MFLAGS is split into words (e.g. -I '/x -project');
-# set WX_MAKE_JOBS explicitly to override that choice.
-# GNU make before 4.2 omits -j1 from MFLAGS; use WX_MAKE_JOBS= to preserve
-# serial execution with those versions instead of falling back to 4 jobs.
-WX_MAKE_OPTS = $(filter-out --% -C% -E% -I% -O% -W% -f% -o%,$(filter -%,$(MFLAGS)))
-WX_MAKE_JOBS = $(if $(findstring j,$(WX_MAKE_OPTS))$(filter --jobserver%,$(MFLAGS)),,-j 4)
-
-wxbuild:
-
-ifneq "$(shell test -f $(WX_ROOT)/configure || test -f $(WX_BUILD_DIR)/../configure && echo 1)" "1"
-	@echo 'Error: WX_ROOT must point to wxWidgets source code directory' >&2
-	@exit 1
-endif
-
-	rm -rf "$(WX_BUILD_DIR)"
-	mkdir -p "$(WX_BUILD_DIR)"
-	@echo Configuring wxWidgets library...
-	cd "$(WX_BUILD_DIR)" && \
-	WX_CONFIGURE_LEGACY_FLAGS=""; \
-	for option in unicode std_string; do \
-		if grep -Eq "(^|[^[:alnum:]_])enable_$${option}([^[:alnum:]_]|$$)" "$(WX_ROOT)/configure"; then \
-			WX_CONFIGURE_LEGACY_FLAGS="$$WX_CONFIGURE_LEGACY_FLAGS --enable-$$option"; \
-		fi; \
-	done; \
-	"$(WX_ROOT)/configure" $(WX_CONFIGURE_FLAGS) $(WX_CONFIGURE_EXTRA_FLAGS) $$WX_CONFIGURE_LEGACY_FLAGS >/dev/null
-
-	@echo Building wxWidgets library...
-	cd "$(WX_BUILD_DIR)" && $(MAKE) $(WX_MAKE_JOBS)
+install-tkinter:
+	$(MAKE) -C Main -f Main.make NAME=Main install-tkinter DESTDIR="$(DESTDIR)"

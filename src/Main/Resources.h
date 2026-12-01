@@ -24,14 +24,6 @@ namespace VeraCrypt
 		static string GetDefaultLanguageXml ();
 		static string GetLanguageXml (string& preferredLang);
 		static string GetLegalNotices ();
-#ifndef TC_NO_GUI
-		static wxBitmap GetDriveIconBitmap ();
-		static wxBitmap GetDriveIconMaskBitmap ();
-		static wxBitmap GetLogoBitmap ();
-		static wxBitmap GetTextualLogoBitmap ();
-		static wxIcon GetVeraCryptIcon ();
-		static wxBitmap GetVolumeCreationWizardBitmap (int height = -1);
-#endif
 	};
 }
 

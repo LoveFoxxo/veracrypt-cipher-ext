@@ -48,18 +48,10 @@
 #endif _UNICODE
 
 #include <wx/wxprec.h>
-#include <wx/dde.h>
-#include <wx/dnd.h>
 #include <wx/filename.h>
-#include <wx/hyperlink.h>
-#include <wx/imaglist.h>
-#include <wx/listctrl.h>
 #include <wx/mstream.h>
-#include <wx/power.h>
 #include <wx/snglinst.h>
-#include <wx/taskbar.h>
 #include <wx/txtstrm.h>
-#include <wx/valgen.h>
 #include <wx/wfstream.h>
 #include <shellapi.h>
 

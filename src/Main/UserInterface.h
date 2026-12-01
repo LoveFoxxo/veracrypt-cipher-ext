@@ -25,7 +25,7 @@
 
 namespace VeraCrypt
 {
-	class UserInterface : public wxApp
+	class UserInterface : public wxAppConsole
 	{
 	public:
 		virtual ~UserInterface ();

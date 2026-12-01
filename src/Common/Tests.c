@@ -329,7 +329,12 @@ static const AES_TEST aria_ecb_vectors[ARIA_TEST_COUNT] =
 
 // SM4 ECB test vector from draft-ribose-cfrg-sm4-10, appendix A.2.1.1
 #define SM4_TEST_COUNT 1
-static const AES_TEST sm4_ecb_vectors[SM4_TEST_COUNT] =
+typedef struct {
+	unsigned char key[16];
+	unsigned char plaintext[16];
+	unsigned char ciphertext[16];
+} SM4_TEST;
+static const SM4_TEST sm4_ecb_vectors[SM4_TEST_COUNT] =
 {
 	{
 		0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef, 0xfe, 0xdc, 0xba, 0x98, 0x76, 0x54, 0x32, 0x10,
@@ -1377,6 +1382,8 @@ static BOOL TestNewCipherBlocks (int cipher, const unsigned char *testKey)
 }
 #endif
 
+int AutoTestFailureLine = 0;
+
 static BOOL DoAutoTestAlgorithms (void)
 {
 	PCRYPTO_INFO ci;
@@ -1409,7 +1416,7 @@ static BOOL DoAutoTestAlgorithms (void)
 			break;
 	}
 	if (i != AES_TEST_COUNT)
-		bFailed = TRUE;
+		do { bFailed = TRUE; if (!AutoTestFailureLine) AutoTestFailureLine = __LINE__; } while (0);
 
 	// AES EncipherBlocks()/DecipherBlocks()
 	{
@@ -1427,12 +1434,12 @@ static BOOL DoAutoTestAlgorithms (void)
 		EncipherBlocks (AES, testData, ks_tmp, sizeof (testData) / CipherGetBlockSize (AES));
 
 		if (GetCrc32 (testData, sizeof (testData)) != 0xb5cd5631)
-			bFailed = TRUE;
+			do { bFailed = TRUE; if (!AutoTestFailureLine) AutoTestFailureLine = __LINE__; } while (0);
 
 		DecipherBlocks (AES, testData, ks_tmp, sizeof (testData) / CipherGetBlockSize (AES));
 
 		if (origCrc != GetCrc32 (testData, sizeof (testData)))
-			bFailed = TRUE;
+			do { bFailed = TRUE; if (!AutoTestFailureLine) AutoTestFailureLine = __LINE__; } while (0);
 	}
 
     #ifndef WOLFCRYPT_BACKEND
@@ -1454,7 +1461,7 @@ static BOOL DoAutoTestAlgorithms (void)
 			break;
 	}
 	if (i != SERPENT_TEST_COUNT)
-		bFailed = TRUE;
+		do { bFailed = TRUE; if (!AutoTestFailureLine) AutoTestFailureLine = __LINE__; } while (0);
 
 
 	/* Twofish */
@@ -1475,7 +1482,7 @@ static BOOL DoAutoTestAlgorithms (void)
 			break;
 	}
 	if (i != TWOFISH_TEST_COUNT)
-		bFailed = TRUE;
+		do { bFailed = TRUE; if (!AutoTestFailureLine) AutoTestFailureLine = __LINE__; } while (0);
 
 	// Twofish EncipherBlocks()/DecipherBlocks()
 	{
@@ -1505,14 +1512,14 @@ static BOOL DoAutoTestAlgorithms (void)
 			EncipherBlocks (TWOFISH, testData, ks_tmp, blockCount);
 			if (memcmp (testData, expectedData, dataSize) != 0)
 			{
-				bFailed = TRUE;
+				do { bFailed = TRUE; if (!AutoTestFailureLine) AutoTestFailureLine = __LINE__; } while (0);
 				break;
 			}
 
 			DecipherBlocks (TWOFISH, testData, ks_tmp, blockCount);
 			if (memcmp (testData, originalData, dataSize) != 0)
 			{
-				bFailed = TRUE;
+				do { bFailed = TRUE; if (!AutoTestFailureLine) AutoTestFailureLine = __LINE__; } while (0);
 				break;
 			}
 		}
@@ -1536,7 +1543,7 @@ static BOOL DoAutoTestAlgorithms (void)
 			break;
 	}
 	if (i != CAMELLIA_TEST_COUNT)
-		bFailed = TRUE;
+		do { bFailed = TRUE; if (!AutoTestFailureLine) AutoTestFailureLine = __LINE__; } while (0);
 
 	/* Kuznyechik */
 
@@ -1556,7 +1563,7 @@ static BOOL DoAutoTestAlgorithms (void)
 			break;
 	}
 	if (i != KUZNYECHIK_TEST_COUNT)
-		bFailed = TRUE;
+		do { bFailed = TRUE; if (!AutoTestFailureLine) AutoTestFailureLine = __LINE__; } while (0);
 
 	/* ARIA-256 */
 	for (i = 0; i < ARIA_TEST_COUNT; ++i)
@@ -1565,7 +1572,7 @@ static BOOL DoAutoTestAlgorithms (void)
 		memcpy (tmp, aria_ecb_vectors[i].plaintext, 16);
 		if (CipherInit (ARIA, key, ks_tmp) != ERR_SUCCESS)
 		{
-			bFailed = TRUE;
+			do { bFailed = TRUE; if (!AutoTestFailureLine) AutoTestFailureLine = __LINE__; } while (0);
 			break;
 		}
 		EncipherBlock (ARIA, tmp, ks_tmp);
@@ -1576,7 +1583,7 @@ static BOOL DoAutoTestAlgorithms (void)
 			break;
 	}
 	if (i != ARIA_TEST_COUNT || !TestNewCipherBlocks (ARIA, aria_ecb_vectors[0].key))
-		bFailed = TRUE;
+		do { bFailed = TRUE; if (!AutoTestFailureLine) AutoTestFailureLine = __LINE__; } while (0);
 
 	/* SM4 */
 	for (i = 0; i < SM4_TEST_COUNT; ++i)
@@ -1585,7 +1592,7 @@ static BOOL DoAutoTestAlgorithms (void)
 		memcpy (tmp, sm4_ecb_vectors[i].plaintext, 16);
 		if (CipherInit (SM4, key, ks_tmp) != ERR_SUCCESS)
 		{
-			bFailed = TRUE;
+			do { bFailed = TRUE; if (!AutoTestFailureLine) AutoTestFailureLine = __LINE__; } while (0);
 			break;
 		}
 		EncipherBlock (SM4, tmp, ks_tmp);
@@ -1595,36 +1602,38 @@ static BOOL DoAutoTestAlgorithms (void)
 		if (memcmp (sm4_ecb_vectors[i].plaintext, tmp, 16) != 0)
 			break;
 	}
-	if (i != SM4_TEST_COUNT || !TestNewCipherBlocks (SM4, sm4_ecb_vectors[0].key))
-		bFailed = TRUE;
+	if (i != SM4_TEST_COUNT)
+		do { bFailed = TRUE; if (!AutoTestFailureLine) AutoTestFailureLine = __LINE__; } while (0);
+	if (!TestNewCipherBlocks (SM4, sm4_ecb_vectors[0].key))
+		do { bFailed = TRUE; if (!AutoTestFailureLine) AutoTestFailureLine = __LINE__; } while (0);
     #endif
 
 	/* PKCS #5 and HMACs */
 	if (!test_pkcs5 ())
-		bFailed = TRUE;
+		do { bFailed = TRUE; if (!AutoTestFailureLine) AutoTestFailureLine = __LINE__; } while (0);
 
 	/* Argon2id */
 	if (0 != argon2id_selftest())
-		bFailed = TRUE;
+		do { bFailed = TRUE; if (!AutoTestFailureLine) AutoTestFailureLine = __LINE__; } while (0);
 
 	/* CRC-32 */
 	if (!crc32_selftests ())
-		bFailed = TRUE;
+		do { bFailed = TRUE; if (!AutoTestFailureLine) AutoTestFailureLine = __LINE__; } while (0);
 
 	/* XTS-AES */
 	if (!XTSAesTest (ci))
-		bFailed = TRUE;
+		do { bFailed = TRUE; if (!AutoTestFailureLine) AutoTestFailureLine = __LINE__; } while (0);
 
 	/* Sector and buffer related algorithms */
 	if (!TestSectorBufEncryption (ci))
-		bFailed = TRUE;
+		do { bFailed = TRUE; if (!AutoTestFailureLine) AutoTestFailureLine = __LINE__; } while (0);
 
 	crypto_close (ci);
 
 #ifndef TC_WINDOWS_DRIVER
 	/* Not run in the driver: a failing self-test there reaches TC_BUG_CHECK and would bugcheck the machine. */
 	if (!TestBufferAlignment ())
-		bFailed = TRUE;
+		do { bFailed = TRUE; if (!AutoTestFailureLine) AutoTestFailureLine = __LINE__; } while (0);
 #endif
 
 	return !bFailed;
@@ -1634,6 +1643,7 @@ static BOOL DoAutoTestAlgorithms (void)
 BOOL AutoTestAlgorithms (void)
 {
 	BOOL result = TRUE;
+	AutoTestFailureLine = 0;
 	BOOL hwEncryptionEnabled = IsHwEncryptionEnabled();
 #if defined (_MSC_VER) && !defined (_UEFI)
 	BOOL exceptionCatched = FALSE;

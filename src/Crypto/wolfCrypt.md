@@ -25,6 +25,6 @@ Leaving it unset or setting `WOLFCRYPT=0` selects the standard backend. Clean
 before switching backends.
 
 ```
-make WXSTATIC=1 wxbuild && make WXSTATIC=1 clean && make WXSTATIC=1 WOLFCRYPT=1 && make WXSTATIC=1 WOLFCRYPT=1 package
+make clean && make NOGUI=1 WOLFCRYPT=1 && make NOGUI=1 WOLFCRYPT=1 install-tkinter DESTDIR="$(pwd)/stage"
 ```
 

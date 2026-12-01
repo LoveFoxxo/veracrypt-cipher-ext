@@ -73,8 +73,8 @@ class CheckFailed(Exception):
 def old_abi(archive):
     """Tell whether the archive was built with _GLIBCXX_USE_CXX11_ABI=0.
 
-    src/Makefile selects the old ABI for WXSTATIC builds with GCC 5 or later;
-    the test program must use the same one to link.
+    Match the ABI of the supplied Volume/Platform archives; this check also
+    supports archives produced by older build configurations.
     """
     nm = shlex.split(os.environ.get("NM", "nm"))
     symbols = subprocess.run(nm + ["--defined-only", str(archive)],

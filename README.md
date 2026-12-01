@@ -1,327 +1,111 @@
-This archive contains the source code of VeraCrypt.
-It is based on the original TrueCrypt 7.1a with security enhancements and modifications.
+# CipherExt
 
-# Important
+CipherExt 是基于 VeraCrypt／TrueCrypt 源码的实验性衍生工程：保留原生加密卷与算法核心，将唯一图形前端统一为 **Tkinter**，并直接集成三个可独立使用的文件安全工具。
 
-You may use the source code contained in this archive only if you accept and
-agree to the license terms contained in the file 'License.txt', which is
-included in this archive.
+> **成熟度声明**：这是工程验证版本，不是经过独立安全审计的正式产品，不声称与 OpenSSL 具有同等成熟度、认证或审计历史。五份数学材料仅作研究记录，未证明的草稿不参与生产密码算法。
 
-Note that the license specifies, for example, that a derived work must not be
-called 'TrueCrypt' or 'VeraCrypt'
+## 当前能力
 
-# Contents
+| 页面 | 实现 | 安全与故障边界 |
+| --- | --- | --- |
+| 文件保险 | `CEVT1`；AES-256-GCM；4 MiB 分块；密码模式 Argon2id 64 MiB／3 次／4 通道；或 `CEKEY1` 随机 32 字节密钥 | 认证绑定容器头、序号、长度和结束标记；拒绝篡改、截断、尾随数据与输入大小变化；取消或失败时清理部分输出 |
+| 压缩归档 | 排序的 USTAR＋XZ；时间戳、属主与权限规范化 | 默认限制 2 GiB、100,000 成员和 200 倍扩展比；拒绝路径穿越、绝对路径、链接、特殊文件和重复成员 |
+| 签名指纹 | Ed25519；加密 PKCS#8 私钥；`CEPUBLIC1` 公钥；SHA-256 文件摘要及公钥指纹 | 验签必须使用外部可信公钥；文件名、大小、内容或签名变化均不能通过 |
+| 加密卷 | Unix 经 `--text --non-interactive --stdin` 调用原生核心；Windows 调用 `CipherCore.exe --self-test` | 密码只写子进程标准输入；单工作线程；界面队列回主线程；支持超时和取消。Windows 驱动挂载桥未验证，挂载／卸载按钮明确禁用 |
 
-[I. Windows](#i-windows)
+独立工具源码与完整命令行说明见 [CipherExt Toolkit](https://github.com/LoveFoxxo/cipherext-toolkit)。本仓库 `src/Tkinter/cipherext/` 保存与实际界面共同测试的集成副本。
 
-[II. Linux and Mac OS X](#ii-linux-and-mac-os-x)
+## 界面与原生核心的边界
 
-[III. FreeBSD and OpenBSD](#iii-freebsd-and-openbsd)
+- 已删除旧 wxWidgets 图形应用、Win32 图形程序、`Main/Forms`、旧安装向导及对应解决方案项目和构建入口。
+- `src/CipherExt.sln` 只构建 `Crypto` 与 `CoreBridge`；`CoreBridge` 不提供窗口、对话框或秘密参数。
+- Unix 原生核心始终以 `TC_NO_GUI=1` 和 `wxUSE_GUI=0` 构建。wxBase 仅提供既有文本、字符串和平台数据类型，不构成另一套图形界面。
+- Tkinter 直接调用同进程内的文件工具实现；卷操作只经 `NativeBackend` 进入原生进程。路径在界面主线程快照，后台不读取 Tk 变量；操作结束后清空密码输入框。
+- 上游算法、卷、驱动和平台辅助源码仍用于溯源或后续核心移植；未列入当前构建目标的旧平台辅助文件不代表存在另一个可用前端。
 
-[IV. Third-Party Developers (Contributors)](#iv-third-party-developers-contributors)
+## 启动
 
-[V. Legal Information](#v-legal-information)
+要求 Python 3.11+、Tkinter 和 `cryptography>=43`。
 
-[VI. Further Information](#vi-further-information)
+Windows PowerShell：
 
-# I. Windows
-
-## Requirements for Building VeraCrypt for Windows:
-
-A detailed guide on how to build VeraCrypt on Windows can be found in
-the [documentation](./doc/html/en/CompilingGuidelineWin.html) in the repository and
-it is also available [online](https://veracrypt.jp/en/CompilingGuidelineWin.html) or on the [mirror](https://veracrypt.io/en/CompilingGuidelineWin.html).
-
-IMPORTANT:
-
-The 64-bit editions of Windows Vista and later versions of Windows, and in
-some cases (e.g. playback of HD DVD content) also the 32-bit editions do not
-allow the VeraCrypt driver to run without an appropriate digital signature.
-Therefore, all .sys files in official VeraCrypt binary packages are digitally
-signed with the digital certificate of the IDRIX, which was issued by
-GlobalSign certification authority. At the end of each official .exe and
-.sys file, there are embedded digital signatures and all related certificates
-(i.e. all certificates in the relevant certification chain, such as the
-certification authority certificates, CA-MS cross-certificate, and the
-IDRIX certificate).
-
-Keep this in mind if you compile VeraCrypt and compare your binaries with the
-official binaries. If your binaries are unsigned, the sizes of the official
-binaries will usually be approximately 10 KiB greater than the sizes of your
-binaries (there may be further differences if you use a different version of
-the compiler, or if you install a different or no service pack for Visual
-Studio, or different hotfixes for it, or if you use different versions of
-the required SDKs).
-
-## Instructions for Signing and Packaging VeraCrypt for Windows:
-
-First, create an environment variable 'WSDK81' pointing to the Windows SDK
-for Windows 8.1 installation directory.
-
-The folder "Signing" contains a batch file (sign.bat) that will sign all
-VeraCrypt components using a code signing certificate present on the
-certificate store and build the final installation setup and MSI package.
-The batch file assumes that the code signing certificate is issued by
-GlobalSign. This is the case for IDRIX's certificate. If yours is issued by
-another CA, then you should put its intermediate certificates in the "Signing"
-folder and modify sign.bat accordingly.
-
-To generate MSI packages, WiX Toolset v3.11 must be installed.
-
-## VeraCrypt EFI Boot Loader:
-
-VeraCrypt source code contains pre-built EFI binaries under src\Boot\EFI.
-The source code of VeraCrypt EFI Boot Loader is licensed under LGPL and
-it is available at https://github.com/veracrypt/VeraCrypt-DCS.
-For build instructions, please refer to the file src\Boot\EFI\Readme.txt.
-
-# II. Linux and Mac OS X
-
-A detailed guide on how to build VeraCrypt on Linux can be found in
-the [documentation](./doc/html/en/CompilingGuidelineLinux.html) in the repository and
-it is also available [online](https://veracrypt.jp/en/CompilingGuidelineLinux.html) or on the [mirror](https://veracrypt.io/en/CompilingGuidelineLinux.html).
-
-## Requirements for Building VeraCrypt for Linux and Mac OS X:
-
-- GNU Make
-- GNU C++ Compiler 4.0 or compatible
-- Apple Xcode or Xcode command line tools (Mac OS X only)
-- YASM 1.3.0 or newer (Linux only, x86/x64 architecture only)
-- pkg-config
-- wxWidgets 3.0 shared library and header files installed or
-  wxWidgets 3.0 library source code (available at https://www.wxwidgets.org)
-- FUSE library and header files (available at https://github.com/libfuse/libfuse
-  and https://macfuse.github.io/)
-- PCSC-lite library and header files (available at https://github.com/LudovicRousseau/PCSC)
-
-## Instructions for Building VeraCrypt for Linux and Mac OS X:
-
-1. Change the current directory to the root of the VeraCrypt source code.
-
-2. If you have no wxWidgets shared library installed, run the following
-   command to configure the wxWidgets static library for VeraCrypt and to
-   build it:
-
-   `$ make WXSTATIC=1 WX_ROOT=/usr/src/wxWidgets wxbuild`
-
-   The variable `WX_ROOT` must point to the location of the source code of the
-   wxWidgets library. Output files will be placed in the './wxrelease/'
-   directory.
-
-3. To build VeraCrypt, run the following command:
-
-   `$ make`
-
-   or if you have no wxWidgets shared library installed:
-
-   `$ make WXSTATIC=1`
-
-4. If successful, the VeraCrypt executable should be located in the directory
-   'Main'.
-
-Reproducible build note: when `SOURCE_DATE_EPOCH` is not set, a build from a
-git checkout uses the HEAD commit timestamp, while a build from a release
-tarball uses the release date in `src/Common/Tcdefs.h` at 00:00 UTC. To
-reproduce official release artifacts from a git checkout, set
-`SOURCE_DATE_EPOCH` explicitly or build from the release tarball. Vendored
-VeraCrypt sources tracked in another git checkout are treated the same way and
-use that checkout's HEAD timestamp.
-
-Both the generated `.deb` and `.rpm` packages are reproducible, including with
-older RPM versions that lack the `SOURCE_DATE_EPOCH`/`_buildhost` build macros.
-
-By default, a universal executable supporting both graphical and text user
-interface (through the switch --text) is built.
-On Linux, a console-only executable, which requires no GUI library, can be
-built using the 'NOGUI' parameter:
-
-`$ make NOGUI=1 WXSTATIC=1 WX_ROOT=/usr/src/wxWidgets wxbuild`
-
-`$ make NOGUI=1 WXSTATIC=1`
-
-On MacOSX, building a console-only executable is not supported.
-
-## Arch Linux package build:
-
-Arch Linux users can build and install a package from the current checkout with
-makepkg:
-
-`$ cd src/Build/Packaging/arch`
-
-`$ makepkg -si`
-
-AppIndicator support is disabled by default. To enable it, set `INDICATOR=1`
-in the environment when running makepkg:
-
-`$ INDICATOR=1 makepkg -si`
-
-This adds `libayatana-appindicator` to the package dependencies and passes
-`INDICATOR=1` to the VeraCrypt build. Leave the variable unset or set it to `0`
-to disable support. If a package has already been built, add `-f` to rebuild it.
-The [Ayatana package](https://archlinux.org/packages/extra/x86_64/libayatana-appindicator/)
-provides both the development files and the runtime library.
-
-For release builds, follow the [Arch packaging instructions](./src/Build/Packaging/arch/README.md)
-to generate `PKGBUILD.release` and set its source checksum, then run:
-
-`$ INDICATOR=1 makepkg -p PKGBUILD.release -si`
-
-Use the same `INDICATOR` setting when generating `.SRCINFO` so that the
-dependency metadata matches the package.
-
-## RPM packages with AppIndicator support:
-
-AppIndicator support is disabled by default. Pass `INDICATOR` to
-`src/Build/build_cmake_rpm.sh` or `src/Build/build_cmake_opensuse.sh` to enable
-Ayatana AppIndicator support in the GUI package:
-
-```sh
-./src/Build/build_cmake_rpm.sh INDICATOR
-# To also use FUSE3:
-./src/Build/build_cmake_rpm.sh INDICATOR FUSE3
+```powershell
+$env:PYTHONPATH = "src\Tkinter"
+python -m cipherext
 ```
 
-Both scripts accept the same options and build GUI and console packages with
-static wxWidgets libraries. They expect the wxWidgets 3.2.5 sources in a
-directory named `wxWidgets-3.2.5` next to the VeraCrypt checkout or in `/tmp`,
-along with the usual build dependencies, CMake and `rpmbuild`.
+Linux／Unix 源码树：
 
-The build selects GTK3 when `pkg-config` finds `gtk+-3.0`, and GTK2 otherwise.
-Install the GTK development files and the corresponding Ayatana development
-package:
+```sh
+PYTHONPATH=src/Tkinter python3 -m cipherext
+```
 
-| Distribution | GTK3 development package | GTK2 development package (where available) |
-| --- | --- | --- |
-| Fedora / CentOS / RHEL and compatible distributions | `libayatana-appindicator-gtk3-devel` | `libayatana-appindicator-gtk2-devel` |
-| openSUSE | `libayatana-appindicator3-devel` | `libayatana-appindicator-devel` |
+可用 `CIPHEREXT_CORE` 指定原生卷核心，用 `CIPHEREXT_SELF_TEST` 指定 Windows 算法自检程序。
 
-The Ayatana package must provide `ayatana-appindicator3-0.1` for GTK3 or
-`ayatana-appindicator-0.1` for GTK2 through `pkg-config`.
+## 构建
 
-The scripts reuse an existing `wxBuildGui` without checking its GTK version.
-Rebuild wxWidgets if the selected GTK version has changed.
+### Windows／MSVC（已实测）
 
-For distribution-provided Ayatana packages, the minimum releases are Fedora
-38, Enterprise Linux 9 (with EPEL) and openSUSE Leap 15.0; openSUSE Tumbleweed
-also provides them. Install the GTK3 development packages if your distribution
-does not provide GTK2. See [Fedora/EPEL packages](https://packages.fedoraproject.org/pkgs/libayatana-appindicator/)
-and [openSUSE package](https://build.opensuse.org/package/show/openSUSE:Factory/libayatana-appindicator).
+准备 Visual Studio MSVC x64、Windows SDK、NASM 与 YASM，然后：
 
-With `INDICATOR`, the scripts check for these development files using
-`pkg-config` and stop before building if they are missing. Builds without
-`INDICATOR` do not require Ayatana.
+```powershell
+msbuild src\CipherExt.sln /m /p:Configuration=Release /p:Platform=x64
+& src\CoreBridge\x64\Release\CipherCore.exe --self-test
+```
 
-With AppIndicator enabled, the GUI RPM requires
-`libayatana-appindicator-gtk3` (or `libayatana-appindicator-gtk2`) on Fedora,
-CentOS, RHEL and compatible distributions, and `libayatana-appindicator3-1`
-(or `libayatana-appindicator1`) on openSUSE. Console packages do not require it.
-When packaging a GUI built with `make INDICATOR=1` through CMake directly, pass
-`-DVC_WITH_INDICATOR=TRUE` to record the matching RPM dependency.
+本次服务器实测使用 MSVC 14.52.37025、NASM 3.01、YASM 1.3.0，生成 `Crypto.lib` 与 `CipherCore.exe`。自检结果：
 
-## Mac OS X specifics:
+```json
+{"passed":true,"failure_source_line":0,"suite":"AutoTestAlgorithms","includes":["AES","ARIA","SM4","XTS","PBKDF2"]}
+```
 
-Under MacOSX, the latest installed SDK is used by default. To use a different version
-of the SDK when building using make, you can export the environment variable VC_OSX_SDK:
+修复了 `src/Common/Tests.c` 中 SM4 测试结构错误：SM4 密钥为 16 字节，不能复用 AES 测试的 32 字节密钥字段并错位明文／密文。测试程序同时报告 `failure_source_line` 以便定位。
 
-`$ export VC_OSX_SDK=13.0`
+### Linux（构建入口已提供，尚未在本机完成实测）
 
-For development dependencies management, you can use [homebrew](https://brew.sh).
+依赖 GNU Make、C/C++ 编译器、YASM、pkg-config、wxBase 3.2、FUSE、PCSC-lite、Python Tkinter 与 cryptography：
 
-`$ brew install pkg-config yasm wxwidgets`
+```sh
+src/Build/build_tkinter_linux.sh
+```
 
-You also need system dependencies
+该脚本构建 headless 核心、运行上游算法测试及 Tkinter 后端测试，并把界面和核心装入 `src/stage/usr/`。GitHub Actions 的 Linux 工作流执行相同构建与测试；其在线结果应以仓库 Actions 页面为准，不能在未运行时视为通过。
 
-`$ brew install --cask macfuse packages`
+## 测试与真实证据
 
-After installing dependencies via brew, you can build a local development build
+- 工具仓库：13 项单元测试，本机 Python 3.12 与服务器 Python 3.13 均已通过。
+- 主仓库：7 项后端测试覆盖密码 stdin、缓冲区清理、Windows 挂载禁用、缺失核心、取消、机器可读自检和 Unix headless 自检。
+- 文件实验：19 项操作记录全部符合预期，含空文件、重复数据、5 MiB／8 MiB 跨块文件、密钥文件模式、篡改拒绝、确定性双压缩、逐文件哈希还原、签名、验签及改文件失效。
+- Tkinter 实测：8 个真实界面流程通过，包括加密、解密、目录压缩、解压、生成密钥对、签名、验签和原生算法自检；实测耗时约 2.6–2.9 秒。计时只描述当次主机，不是性能基准。
+- 原生核心：Windows MSVC 构建成功，本机和服务器执行自检均返回通过。
 
-`$ ./src/Build/build_veracrypt_macosx.sh -b`
+原始记录：
 
-If you want to build the package, you must pass `-p` to the build script above. The built
-executable will be in `.src/Main`
+- [文件实验汇总](docs/experiments/results.json)
+- [逐操作 JSONL 日志](docs/experiments/file-operations.jsonl)
+- [计时 CSV](docs/experiments/timings.csv)
+- [证据文件哈希清单](docs/experiments/manifest.json)
+- [Tkinter 实测报告](docs/experiments/tkinter-file-operations.json)
+- [可复现实验脚本](https://github.com/LoveFoxxo/cipherext-toolkit/blob/main/experiments/run_experiments.py)
+- [真实桌面操作脚本](src/Tkinter/tests/gui_file_operations.py)
 
-If you prefer to build from sources, or without homebrew, pkg-config and packages must be installed.
+以下图片均来自实际 Tkinter 窗口与真实文件操作，不是示意图；密码未写入报告或截图。
 
-Get pkg-config from https://pkgconfig.freedesktop.org/releases/pkg-config-0.29.2.tar.gz and
-compile using the following commands:
+| 加解密往返与解密哈希 | 目录解压与归档哈希 |
+| --- | --- |
+| ![真实加解密操作](docs/screenshots/tkinter-vault-roundtrip.png) | ![真实压缩解压操作](docs/screenshots/tkinter-pack-roundtrip.png) |
 
-`$ CFLAGS="-Wno-int-conversion" CXXFLAGS="-Wno-int-conversion" ./configure --with-internal-glib`
+| 外部公钥验签通过 | 原生算法自检通过 |
+| --- | --- |
+| ![真实验签操作](docs/screenshots/tkinter-sign-verified.png) | ![原生算法自检](docs/screenshots/tkinter-native-self-test.png) |
 
-`$ make`
+## 研究材料
 
-`$ sudo make install`
+五份原始 PDF／DOCX、固定 SHA-256 和研究边界见 [研究材料索引](docs/research/README.md)。文稿中有关安全归约、安全位数和新原语的表述没有被本项目当作已证明结论。
 
-After making sure pkg-config is available, download and install macFUSE from
-https://macfuse.github.io/
+## 限制与许可
 
-The [build_veracrypt_macosx.sh](./src/Build/build_veracrypt_macosx.sh) script performs the
-full build of VeraCrypt including the creation of the installer pkg. It expects
-to find the wxWidgets 3.2.5 sources at the same level as where you put
-VeraCrypt sources (i.e. if "src" path is "/Users/joe/Projects/VeraCrypt/src"
-then wxWidgets should be at "/Users/joe/Projects/wxWidgets-3.2.5")
-
-The make build process uses Code Signing certificates whose ID is specified in
-src/Main/Main.make (look for lines containing "Developer ID Application" and
-"Developer ID Installer"). You'll have to modify these lines to put the ID of
-your Code Signing certificates or comment them out if you don't have one.
-
-Because of incompatibility issues with macFUSE, the SDK 10.9 generates a
-VeraCrypt binary that has issues communicating with the macFUSE kernel extension.
-Thus, we recommend using a different macOS SDK version for building VeraCrypt.
-
-The Packages installer that is used for the VeraCrypt official build has been notarized by IDRIX and it is available at
-https://github.com/idrassi/packages/releases
-
-# III. FreeBSD and OpenBSD
-
-FreeBSD is supported starting from version 14.
-OpenBSD is supported starting from version 7.8.
-The build requirements and instructions are the same as Linux except that gmake
-should be used instead of make.
-
-# IV. Third-Party Developers (Contributors)
-
-If you intend to implement a feature, please contact us first to make sure:
-
-1. That the feature has not been implemented (we may have already implemented
-   it, but haven't released the code yet).
-2. That the feature is acceptable.
-3. Whether we need the help of third-party developers with implementing the feature.
-
-Information on how to contact us can be found at:
-https://veracrypt.jp or
-https://veracrypt.io (mirror)
-
-# V. Legal Information
-
-## Copyright Information
-
-This software as a whole:  
-Copyright (c) 2026 AM Crypto. All rights reserved.  
-
-Portions of this software:  
-Copyright (c) 2026 AM Crypto. All rights reserved.  
-Copyright (c) 2013-2025 IDRIX. All rights reserved.  
-Copyright (c) 2003-2012 TrueCrypt Developers Association. All rights reserved.  
-Copyright (c) 1998-2000 Paul Le Roux. All rights reserved.  
-Copyright (c) 1998-2008 Brian Gladman, Worcester, UK. All rights reserved.  
-Copyright (c) 1995-2023 Jean-loup Gailly and Mark Adler.  
-Copyright (c) 2016 Disk Cryptography Services for EFI (DCS), Alex Kolotnikov  
-Copyright (c) 1999-2023 Dieter Baron and Thomas Klausner.  
-Copyright (c) 2013, Alexey Degtyarev. All rights reserved.  
-Copyright (c) 1999-2016 Jack Lloyd. All rights reserved.  
-Copyright (c) 2013-2019 Stephan Mueller <smueller@chronox.de>  
-Copyright (c) 1999-2023 Igor Pavlov  
-
-For more information, please see the legal notices attached to parts of the
-source code.
-
-## Trademark Information
-
-Any trademarks contained in the source code, binaries, and/or in the
-documentation, are the sole property of their respective owners.
-
-# VI. Further Information
-
-https://veracrypt.jp  
-https://veracrypt.io (mirror)
+- Windows 当前只承诺文件工具和原生算法自检，不承诺卷挂载；不要对真实磁盘执行未经验证的格式化或挂载。
+- Linux 构建、Unix 卷挂载、跨版本容器互操作、侧信道与形式化安全仍需独立验证。
+- 文件工具尚未提供与 OpenSSL 的对等基准、审计或认证结论。
+- 本工程保留 VeraCrypt／TrueCrypt 及第三方归属；使用源码前必须阅读 [License.txt](src/License.txt)。衍生产品不得违反上游许可证中的命名限制。

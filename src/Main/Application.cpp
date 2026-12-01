@@ -15,9 +15,6 @@
 #include "Main.h"
 #include "Application.h"
 #include "CommandLineInterface.h"
-#ifndef TC_NO_GUI
-#include "GraphicUserInterface.h"
-#endif
 #include "TextUserInterface.h"
 
 namespace VeraCrypt
@@ -70,22 +67,14 @@ namespace VeraCrypt
 		}
 	}
 
-	wxApp* Application::CreateConsoleApp ()
+	wxAppConsole* Application::CreateConsoleApp ()
 	{
 		mUserInterface = new TextUserInterface;
 		mUserInterfaceType = UserInterfaceType::Text;
 		return mUserInterface;
 	}
 
-#ifndef TC_NO_GUI
-	wxApp* Application::CreateGuiApp ()
-	{
-		mUserInterface = new GraphicUserInterface;
-		mUserInterfaceType = UserInterfaceType::Graphic;
-		wxSetEnv("WXSUPPRESS_SIZER_FLAGS_CHECK", "1");
-		return mUserInterface;
-	}
-#endif
+
 
 	FilePath Application::GetConfigFilePath (const wxString &configFileName, bool createConfigDir)
 	{
@@ -149,13 +138,6 @@ namespace VeraCrypt
 				break;
 			}
 
-#ifndef TC_NO_GUI
-		case UserInterfaceType::Graphic:
-			{
-				wxAppInitializer wxTheAppInitializer((wxAppInitializerFunction) CreateGuiApp);
-				break;
-			}
-#endif
 
 		default:
 			throw ParameterIncorrect (SRC_POS);

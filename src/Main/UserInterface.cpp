@@ -534,10 +534,6 @@ namespace VeraCrypt
 		{
 			wxString message = ExceptionTypeToString (typeid (ex));
 
-#ifndef TC_NO_GUI
-			if (Application::GetUserInterfaceType() == UserInterfaceType::Graphic && wxGetKeyState (WXK_CAPITAL))
-				message += wxString (L"\n\n") + LangString["CAPSLOCK_ON"];
-#endif
 			if (Keyfile::WasHiddenFilePresentInKeyfilePath())
 			{
 #ifdef TC_UNIX
@@ -1738,8 +1734,7 @@ const FileManager fileManagers[] = {
 					" If max is specified, the new volume will use all available free disk space.\n"
 					"\n"
 					"-t, --text\n"
-					" Use text user interface. Graphical user interface is used by default if\n"
-					" available. This option must be specified as the first argument.\n"
+					" Select the non-interactive native backend. The graphical UI is Tkinter.\n"
 					"\n"
 					"--token-lib=LIB_PATH\n"
 					" Use specified PKCS #11 security token library.\n"
@@ -1786,33 +1781,8 @@ const FileManager fileManagers[] = {
 					"veracrypt -u\n"
 				);
 
-#ifndef TC_NO_GUI
-				if (Application::GetUserInterfaceType() == UserInterfaceType::Graphic)
-				{
-					wxDialog dialog (nullptr, wxID_ANY, LangString["LINUX_CMD_HELP"], wxDefaultPosition);
-
-					wxTextCtrl *textCtrl = new wxTextCtrl (&dialog, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxTE_MULTILINE | wxTE_READONLY);
-					textCtrl->SetFont (wxFont (wxNORMAL_FONT->GetPointSize(), wxFONTFAMILY_DEFAULT, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_NORMAL, false, L"Courier"));
-					textCtrl->SetValue (helpText);
-
-					int fontWidth, fontHeight;
-					textCtrl->GetTextExtent (L"A", &fontWidth, &fontHeight);
-					dialog.SetSize (wxSize (fontWidth * 85, fontHeight * 29));
-
-					wxBoxSizer *sizer = new wxBoxSizer (wxVERTICAL);
-					sizer->Add (textCtrl, 1, wxALL | wxEXPAND, 5);
-					sizer->Add (new wxButton (&dialog, wxID_OK, LangString["IDOK"]), 0, wxALL | wxALIGN_CENTER_HORIZONTAL, 5);
-
-					dialog.SetSizer (sizer);
-					dialog.Layout();
-					dialog.ShowModal();
-				}
-				else
-#endif // !TC_NO_GUI
-				{
-					ShowString (L"\n\n");
-					ShowString (helpText);
-				}
+				ShowString (L"\n\n");
+				ShowString (helpText);
 			}
 			return true;
 

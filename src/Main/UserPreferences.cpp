@@ -73,11 +73,6 @@ namespace VeraCrypt
 
 #define TC_CONFIG_SET(NAME) if (configMap.count(L###NAME) > 0) { SetValue (configMap[L###NAME], NAME); configMap.erase (L###NAME); }
 
-			TC_CONFIG_SET (BackgroundTaskEnabled);
-			TC_CONFIG_SET (BackgroundTaskMenuDismountItemsEnabled);
-			TC_CONFIG_SET (BackgroundTaskMenuMountItemsEnabled);
-			TC_CONFIG_SET (BackgroundTaskMenuOpenItemsEnabled);
-			TC_CONFIG_SET (BeepAfterHotkeyMountDismount);
 			if (configMap.count(L"CachePasswords") > 0) { SetValue (configMap[L"CachePasswords"], DefaultMountOptions.CachePassword); configMap.erase (L"CachePasswords"); }
 			TC_CONFIG_SET (CachePasswordDuringMultipleMount);
 			TC_CONFIG_SET (CloseBackgroundTaskOnNoVolumes);
@@ -92,8 +87,6 @@ namespace VeraCrypt
 			TC_CONFIG_SET (DismountOnLogOff);
 			TC_CONFIG_SET (DismountOnPowerSaving);
 			TC_CONFIG_SET (DismountOnScreenSaver);
-			TC_CONFIG_SET (DisplayMessageAfterHotkeyDismount);
-			TC_CONFIG_SET (BackgroundTaskEnabled);
 			if (configMap.count(L"FilesystemOptions") > 0) { SetValue (configMap[L"FilesystemOptions"], DefaultMountOptions.FilesystemOptions); configMap.erase (L"FilesystemOptions"); }
 			TC_CONFIG_SET (ForceAutoDismount);
 			TC_CONFIG_SET (Language);
@@ -155,10 +148,6 @@ namespace VeraCrypt
 			}
 		}
 
-#ifdef TC_WINDOWS
-		// Hotkeys
-		Hotkeys = Hotkey::LoadList();
-#endif
 	}
 
 	void UserPreferences::Save() const
@@ -205,11 +194,6 @@ namespace VeraCrypt
 
 #define TC_CONFIG_ADD(NAME) formatter.AddEntry (L###NAME, NAME)
 
-		TC_CONFIG_ADD (BackgroundTaskEnabled);
-		TC_CONFIG_ADD (BackgroundTaskMenuDismountItemsEnabled);
-		TC_CONFIG_ADD (BackgroundTaskMenuMountItemsEnabled);
-		TC_CONFIG_ADD (BackgroundTaskMenuOpenItemsEnabled);
-		TC_CONFIG_ADD (BeepAfterHotkeyMountDismount);
 		formatter.AddEntry (L"CachePasswords", DefaultMountOptions.CachePassword);
 		TC_CONFIG_ADD (CachePasswordDuringMultipleMount);
 		TC_CONFIG_ADD (CloseBackgroundTaskOnNoVolumes);
@@ -224,8 +208,6 @@ namespace VeraCrypt
 		TC_CONFIG_ADD (DismountOnLogOff);
 		TC_CONFIG_ADD (DismountOnPowerSaving);
 		TC_CONFIG_ADD (DismountOnScreenSaver);
-		TC_CONFIG_ADD (DisplayMessageAfterHotkeyDismount);
-		TC_CONFIG_ADD (BackgroundTaskEnabled);
 		formatter.AddEntry (L"FilesystemOptions", DefaultMountOptions.FilesystemOptions);
 		TC_CONFIG_ADD (ForceAutoDismount);
 		TC_CONFIG_ADD (Language);
@@ -286,9 +268,5 @@ namespace VeraCrypt
 			keyfileWriter.Close();
 		}
 
-#ifdef TC_WINDOWS
-		// Hotkeys
-		Hotkey::SaveList (Hotkeys);
-#endif
 	}
 }

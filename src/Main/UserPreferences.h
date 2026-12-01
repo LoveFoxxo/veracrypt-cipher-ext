@@ -15,7 +15,6 @@
 
 #include "System.h"
 #include "Main.h"
-#include "Hotkey.h"
 
 namespace VeraCrypt
 {
@@ -23,11 +22,6 @@ namespace VeraCrypt
 	{
 		UserPreferences ()
 			:
-			BackgroundTaskEnabled (true),
-			BackgroundTaskMenuDismountItemsEnabled (true),
-			BackgroundTaskMenuMountItemsEnabled (true),
-			BackgroundTaskMenuOpenItemsEnabled (true),
-			BeepAfterHotkeyMountDismount (false),
 			CachePasswordDuringMultipleMount (false),
 			CloseBackgroundTaskOnNoVolumes (true),
 			CloseExplorerWindowsOnDismount (true),
@@ -39,7 +33,6 @@ namespace VeraCrypt
 			DismountOnLogOff (true),
 			DismountOnPowerSaving (false),
 			DismountOnScreenSaver (false),
-			DisplayMessageAfterHotkeyDismount (false),
 			ForceAutoDismount (true),
 			Language (L"system"),
 			LastSelectedSlotNumber (0),
@@ -64,15 +57,9 @@ namespace VeraCrypt
 		void Load();
 		void Save() const;
 
-		HotkeyList Hotkeys;
 		KeyfileList DefaultKeyfiles;
 		MountOptions DefaultMountOptions;
 
-		bool BackgroundTaskEnabled;
-		bool BackgroundTaskMenuDismountItemsEnabled;
-		bool BackgroundTaskMenuMountItemsEnabled;
-		bool BackgroundTaskMenuOpenItemsEnabled;
-		bool BeepAfterHotkeyMountDismount;
 		bool CachePasswordDuringMultipleMount;
 		bool CloseBackgroundTaskOnNoVolumes;
 		bool CloseExplorerWindowsOnDismount;
@@ -84,7 +71,6 @@ namespace VeraCrypt
 		bool DismountOnLogOff;
 		bool DismountOnPowerSaving;
 		bool DismountOnScreenSaver;
-		bool DisplayMessageAfterHotkeyDismount;
 		bool ForceAutoDismount;
 		wstring Language;
 		uint64 LastSelectedSlotNumber;
